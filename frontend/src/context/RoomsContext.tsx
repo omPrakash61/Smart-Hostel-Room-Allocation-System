@@ -21,22 +21,35 @@ export const RoomsProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [rooms, setRooms] = useState<Room[]>([]);
 
+  const API_BASE = import.meta.env.VITE_BACKEND_URL || "";
+
   const refresh = async () => {
     const data = await fetchAllRooms();
     setRooms(data);
   };
 
   const addRoom = async (room: Omit<Room, "id">) => {
-    const created = await fetch("/api/rooms", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(room),
-    }).then((r) => r.json());
-    if (created?.id) {
-      setRooms((prev) => [...prev, created]);
-      return created as Room;
+    try {
+      const res = await fetch(`${API_BASE}/api/rooms`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(room),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Server error: ${res.status}`);
+      }
+
+      const created = await res.json();
+      if (created?.id) {
+        setRooms((prev) => [...prev, created]);
+        return created as Room;
+      }
+      return null;
+    } catch (error) {
+      console.error("Error adding room:", error);
+      throw error;
     }
-    return null;
   };
 
   // Load rooms on mount
